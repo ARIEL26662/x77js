@@ -1,0 +1,33 @@
+name: Construir X77 JS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: debian:bookworm
+      options: --privileged
+    steps:
+      - name: Preparar ferramentas
+        run: |
+          apt-get update
+          apt-get install -y git ca-certificates
+
+      - name: Baixar arquivos do projeto
+        uses: actions/checkout@v4
+
+      - name: Construir a ISO do X77 JS
+        run: bash build-x77js.sh
+
+      - name: Guardar a ISO para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: X77-JS-ISO
+          path: x77js/*.iso
+          compression-level: 0
+          retention-days: 14
