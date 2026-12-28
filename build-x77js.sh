@@ -80,6 +80,11 @@ policykit-1-gnome
 fonts-dejavu
 fonts-liberation
 sudo
+user-setup
+locales
+keyboard-configuration
+console-setup
+tzdata
 bash-completion
 curl
 wget
