@@ -153,6 +153,46 @@ PERCENT=50
 PRIORITY=100
 EOF
 
+# ---------------- Login automatico e senha conhecida (modo live) ----------------
+mkdir -p config/includes.chroot/usr/local/sbin config/includes.chroot/etc/systemd/system
+
+cat > config/includes.chroot/usr/local/sbin/x77js-live-setup.sh <<'SETUPEOF'
+#!/bin/sh
+# Roda so no modo live: define senha "live" e entra direto no desktop.
+U=$(getent passwd 1000 | cut -d: -f1)
+[ -z "$U" ] && exit 0
+echo "$U:live" | chpasswd
+echo "root:live" | chpasswd
+groupadd -f nopasswdlogin
+usermod -aG nopasswdlogin,sudo "$U" 2>/dev/null || true
+mkdir -p /etc/lightdm/lightdm.conf.d
+cat > /etc/lightdm/lightdm.conf.d/50-x77js-autologin.conf <<EOF
+[Seat:*]
+autologin-user=$U
+autologin-user-timeout=0
+autologin-session=openbox
+user-session=openbox
+EOF
+exit 0
+SETUPEOF
+chmod +x config/includes.chroot/usr/local/sbin/x77js-live-setup.sh
+
+cat > config/includes.chroot/etc/systemd/system/x77js-live-setup.service <<'SVCEOF'
+[Unit]
+Description=X77 JS - configuracao do usuario live
+After=live-config.service
+Before=display-manager.service lightdm.service
+ConditionKernelCommandLine=boot=live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/x77js-live-setup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+SVCEOF
+
 # ---------------- Identidade do sistema ----------------
 mkdir -p config/hooks/normal
 cat > config/hooks/normal/0100-x77js-identidade.hook.chroot <<'EOF'
@@ -181,6 +221,7 @@ systemctl disable bluetooth.service 2>/dev/null || true
 systemctl enable zramswap.service 2>/dev/null || true
 systemctl enable tlp.service 2>/dev/null || true
 systemctl enable lightdm.service 2>/dev/null || true
+systemctl enable x77js-live-setup.service 2>/dev/null || true
 
 # Firefox mais leve: sem telemetria e com cache menor
 mkdir -p /usr/lib/firefox-esr/distribution
